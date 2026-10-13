@@ -3,6 +3,7 @@ import { Inscrito, Turma, Responsavel, MODALIDADE_NAMES } from '../types';
 import { formatarDataBR, formatarTelefone, formatarCPF, formatarOpcaoHorario, formatarHoraValida } from './config';
 import { getTurmas } from './storage';
 import { AniversarianteItem } from './pdfGenerator';
+import { formatarNomesCatequistasDaTurma } from './turmasHelper';
 
 /**
  * Exporta Lista de Inscritos para planilha Excel (.xlsx)
@@ -100,8 +101,11 @@ export function exportarTurmasExcel(turmas: Turma[], nomeArquivo: string = 'Turm
     'Dia Semana': t.diaSemana,
     'Horário': formatarHoraValida(t.horario),
     'Sala': t.sala,
+    'Catequista(s)': formatarNomesCatequistasDaTurma(t),
     '1º Catequista': t.catequistaNome || 'A definir',
     '2º Catequista': t.catequistaSecundarioNome || 'Nenhum',
+    '3º Catequista': t.catequista3Nome || 'Nenhum',
+    '4º Catequista': t.catequista4Nome || 'Nenhum',
     'Vagas Máximas': t.vagasMaximas,
     'Vagas Ocupadas': t.vagasOcupadas,
     'Lista de Espera': t.listaEsperaCount,

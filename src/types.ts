@@ -214,13 +214,24 @@ export interface Turma {
   modalidade: ModalidadeCatequese;
   anoPastoral: number; // Ano de Conclusão da turma
   nome: string; // Ex: Turma A - Sábado Manhã
-  horario: string; // Ex: 8h30, 16h00, 19h00
+  horario: string; // Ex: 8h30, 15h30, 16h00, 19h00 (qualquer horário válido)
   diaSemana: 'Segunda-feira' | 'Terça-feira' | 'Quarta-feira' | 'Quinta-feira' | 'Sexta-feira' | 'Sábado' | 'Domingo';
   sala: string;
+  
+  // Catequistas (compatibilidade total com estrutura original)
   catequistaId?: string;
   catequistaNome?: string;
   catequistaSecundarioId?: string;
   catequistaSecundarioNome?: string;
+  
+  // Suporte ampliado para até 4 catequistas por turma
+  catequista3Id?: string;
+  catequista3Nome?: string;
+  catequista4Id?: string;
+  catequista4Nome?: string;
+  catequistasIds?: string[];
+  catequistasNomes?: string[];
+
   vagasMaximas: number;
   vagasOcupadas: number;
   listaEsperaCount: number;

@@ -30,7 +30,8 @@ import {
 } from '../services/storage';
 import { gerarListaPresencaPDF } from '../services/pdfGenerator';
 import { exportarTurmasExcel } from '../services/excelGenerator';
-import { formatarHoraValida } from '../services/config';
+import { formatarHoraValida, horaParaTimeInput, timeInputParaHora } from '../services/config';
+import { extrairCatequistasDaTurma, sincronizarVinculosTurma, formatarNomesCatequistasDaTurma } from '../services/turmasHelper';
 import { ordenarTurmasPedagogica } from '../services/turmaSorting';
 import { ConfirmModal } from './ConfirmModal';
 
@@ -71,28 +72,45 @@ export const TurmasManager: React.FC = () => {
     e.preventDefault();
     if (!turmaEdicao?.nome || !turmaEdicao?.modalidade) return;
 
-    const catObj1 = catequistas.find(c => c.id === turmaEdicao.catequistaId);
-    const catObj2 = catequistas.find(c => c.id === turmaEdicao.catequistaSecundarioId);
+    // Coleta até 4 catequistas selecionados sem duplicatas
+    const idsCandidatos = [
+      turmaEdicao.catequistaId,
+      turmaEdicao.catequistaSecundarioId,
+      turmaEdicao.catequista3Id,
+      turmaEdicao.catequista4Id
+    ].filter((id): id is string => Boolean(id && id.trim()));
+
+    const uniqueIds = Array.from(new Set(idsCandidatos)).slice(0, 4);
+    const vinculos = uniqueIds.map(id => {
+      const cat = catequistas.find(c => c.id === id);
+      return {
+        id,
+        nome: cat ? cat.nome : 'Catequista'
+      };
+    });
+
+    const vinculosSincronizados = sincronizarVinculosTurma(vinculos);
+    const horarioPadronizado = turmaEdicao.horario
+      ? (formatarHoraValida(turmaEdicao.horario) || turmaEdicao.horario)
+      : '15h30';
 
     saveTurma({
+      ...turmaEdicao,
       id: turmaEdicao.id || `tur-${Date.now()}`,
       paroquiaId: turmaEdicao.paroquiaId || 'par-01',
       comunidadeId: turmaEdicao.comunidadeId || 'com-01',
       modalidade: turmaEdicao.modalidade || 'EUC',
       anoPastoral: Number(turmaEdicao.anoPastoral) || 2028,
       nome: turmaEdicao.nome,
-      horario: turmaEdicao.horario ? formatarHoraValida(turmaEdicao.horario) : '16h00',
+      horario: horarioPadronizado,
       diaSemana: turmaEdicao.diaSemana || 'Sábado',
       sala: turmaEdicao.sala || 'Sala de Catequese',
-      catequistaId: turmaEdicao.catequistaId || undefined,
-      catequistaNome: catObj1 ? catObj1.nome : (turmaEdicao.catequistaNome || 'A definir'),
-      catequistaSecundarioId: turmaEdicao.catequistaSecundarioId || undefined,
-      catequistaSecundarioNome: catObj2 ? catObj2.nome : undefined,
+      ...vinculosSincronizados,
       vagasMaximas: Number(turmaEdicao.vagasMaximas) || 20,
       vagasOcupadas: turmaEdicao.vagasOcupadas || 0,
       listaEsperaCount: turmaEdicao.listaEsperaCount || 0,
       ativa: true
-    });
+    } as Turma);
 
     refresh();
     setModalTurmaAberto(false);
@@ -237,10 +255,7 @@ export const TurmasManager: React.FC = () => {
                   <p className="flex items-start gap-1.5">
                     <UserCheck className="w-3.5 h-3.5 text-[#8C7851] shrink-0 mt-0.5" />
                     <span>
-                      Catequista(s): <strong>{t.catequistaNome || 'A definir'}</strong>
-                      {t.catequistaSecundarioNome && (
-                        <span className="text-[#8C7851] font-bold"> &bull; {t.catequistaSecundarioNome}</span>
-                      )}
+                      Catequista(s): <strong>{formatarNomesCatequistasDaTurma(t)}</strong>
                     </span>
                   </p>
                   <p className="flex items-center gap-1.5">
@@ -530,8 +545,8 @@ export const TurmasManager: React.FC = () => {
       {/* Modal Edição / Nova Turma */}
       {modalTurmaAberto && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white max-w-lg w-full rounded-2xl shadow-2xl border border-[#E5E1DA] overflow-hidden">
-            <div className="bg-[#2D2A26] text-white p-5 flex items-center justify-between border-b border-[#8C7851]">
+          <div className="bg-white max-w-2xl w-full rounded-2xl shadow-2xl border border-[#E5E1DA] overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="bg-[#2D2A26] text-white p-5 flex items-center justify-between border-b border-[#8C7851] shrink-0">
               <h3 className="font-bold text-sm">
                 {turmaEdicao?.id ? 'Editar Turma Paroquial' : 'Nova Turma de Catequese'}
               </h3>
@@ -540,7 +555,7 @@ export const TurmasManager: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSalvarTurma} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleSalvarTurma} className="p-6 space-y-4 text-xs overflow-y-auto">
               <div>
                 <label className="block font-bold text-[#2D2A26] mb-1">Nome da Turma *</label>
                 <input
@@ -582,64 +597,147 @@ export const TurmasManager: React.FC = () => {
                 </div>
               </div>
 
-              {/* Vínculo de até 2 Catequistas (Organizados Alfabeticamente) */}
-              <div className="p-3 bg-[#FAF9F7] rounded-xl border border-[#E5E1DA] space-y-3">
-                <span className="text-[11px] font-bold text-[#8C7851] uppercase tracking-wider block">
-                  Catequistas Responsáveis (Até 2)
-                </span>
+              {/* Vínculo de até 4 Catequistas (Organizados Alfabeticamente, sem duplicatas) */}
+              <div className="p-4 bg-[#FAF9F7] rounded-xl border border-[#E5E1DA] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-[#8C7851] uppercase tracking-wider block">
+                    Catequistas Responsáveis (Até 4 por turma)
+                  </span>
+                  <span className="text-[11px] text-[#5D574F]">
+                    {[turmaEdicao?.catequistaId, turmaEdicao?.catequistaSecundarioId, turmaEdicao?.catequista3Id, turmaEdicao?.catequista4Id].filter(Boolean).length} de 4 vinculados
+                  </span>
+                </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {/* 1º Catequista */}
                   <div>
-                    <label className="block font-bold text-[#2D2A26] mb-1">1º Catequista</label>
+                    <label className="block font-bold text-[#2D2A26] mb-1">1º Catequista (Principal)</label>
                     <select
                       value={turmaEdicao?.catequistaId || ''}
                       onChange={(e) => {
                         const selectedCat = catequistas.find(c => c.id === e.target.value);
                         setTurmaEdicao(p => ({
                           ...p,
-                          catequistaId: e.target.value,
+                          catequistaId: e.target.value || undefined,
                           catequistaNome: selectedCat ? selectedCat.nome : 'A definir'
                         }));
                       }}
                       className="w-full px-2.5 py-1.5 border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851]"
                     >
                       <option value="">-- Nenhum / A definir --</option>
-                      {catequistasOrdenados.map(c => (
-                        <option key={c.id} value={c.id} disabled={c.id === turmaEdicao?.catequistaSecundarioId}>
-                          {c.nome}
-                        </option>
-                      ))}
+                      {catequistasOrdenados.map(c => {
+                        const isSelected = [
+                          turmaEdicao?.catequistaSecundarioId,
+                          turmaEdicao?.catequista3Id,
+                          turmaEdicao?.catequista4Id
+                        ].includes(c.id);
+                        return (
+                          <option key={c.id} value={c.id} disabled={isSelected}>
+                            {c.nome} {isSelected ? '(Já selecionado)' : ''}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
 
+                  {/* 2º Catequista */}
                   <div>
-                    <label className="block font-bold text-[#2D2A26] mb-1">2º Catequista</label>
+                    <label className="block font-bold text-[#2D2A26] mb-1">2º Catequista (Opcional)</label>
                     <select
                       value={turmaEdicao?.catequistaSecundarioId || ''}
                       onChange={(e) => {
                         const selectedCat = catequistas.find(c => c.id === e.target.value);
                         setTurmaEdicao(p => ({
                           ...p,
-                          catequistaSecundarioId: e.target.value,
+                          catequistaSecundarioId: e.target.value || undefined,
                           catequistaSecundarioNome: selectedCat ? selectedCat.nome : undefined
                         }));
                       }}
                       className="w-full px-2.5 py-1.5 border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851]"
                     >
                       <option value="">-- Nenhum (Opcional) --</option>
-                      {catequistasOrdenados.map(c => (
-                        <option key={c.id} value={c.id} disabled={c.id === turmaEdicao?.catequistaId}>
-                          {c.nome}
-                        </option>
-                      ))}
+                      {catequistasOrdenados.map(c => {
+                        const isSelected = [
+                          turmaEdicao?.catequistaId,
+                          turmaEdicao?.catequista3Id,
+                          turmaEdicao?.catequista4Id
+                        ].includes(c.id);
+                        return (
+                          <option key={c.id} value={c.id} disabled={isSelected}>
+                            {c.nome} {isSelected ? '(Já selecionado)' : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  {/* 3º Catequista */}
+                  <div>
+                    <label className="block font-bold text-[#2D2A26] mb-1">3º Catequista (Opcional)</label>
+                    <select
+                      value={turmaEdicao?.catequista3Id || ''}
+                      onChange={(e) => {
+                        const selectedCat = catequistas.find(c => c.id === e.target.value);
+                        setTurmaEdicao(p => ({
+                          ...p,
+                          catequista3Id: e.target.value || undefined,
+                          catequista3Nome: selectedCat ? selectedCat.nome : undefined
+                        }));
+                      }}
+                      className="w-full px-2.5 py-1.5 border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851]"
+                    >
+                      <option value="">-- Nenhum (Opcional) --</option>
+                      {catequistasOrdenados.map(c => {
+                        const isSelected = [
+                          turmaEdicao?.catequistaId,
+                          turmaEdicao?.catequistaSecundarioId,
+                          turmaEdicao?.catequista4Id
+                        ].includes(c.id);
+                        return (
+                          <option key={c.id} value={c.id} disabled={isSelected}>
+                            {c.nome} {isSelected ? '(Já selecionado)' : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+
+                  {/* 4º Catequista */}
+                  <div>
+                    <label className="block font-bold text-[#2D2A26] mb-1">4º Catequista (Opcional)</label>
+                    <select
+                      value={turmaEdicao?.catequista4Id || ''}
+                      onChange={(e) => {
+                        const selectedCat = catequistas.find(c => c.id === e.target.value);
+                        setTurmaEdicao(p => ({
+                          ...p,
+                          catequista4Id: e.target.value || undefined,
+                          catequista4Nome: selectedCat ? selectedCat.nome : undefined
+                        }));
+                      }}
+                      className="w-full px-2.5 py-1.5 border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851]"
+                    >
+                      <option value="">-- Nenhum (Opcional) --</option>
+                      {catequistasOrdenados.map(c => {
+                        const isSelected = [
+                          turmaEdicao?.catequistaId,
+                          turmaEdicao?.catequistaSecundarioId,
+                          turmaEdicao?.catequista3Id
+                        ].includes(c.id);
+                        return (
+                          <option key={c.id} value={c.id} disabled={isSelected}>
+                            {c.nome} {isSelected ? '(Já selecionado)' : ''}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-[#2D2A26] mb-1">Dia da Semana</label>
+                  <label className="block font-bold text-[#2D2A26] mb-1">Dia da Semana *</label>
                   <select
                     value={turmaEdicao?.diaSemana || 'Sábado'}
                     onChange={(e: any) => setTurmaEdicao(p => ({ ...p, diaSemana: e.target.value }))}
@@ -656,13 +754,51 @@ export const TurmasManager: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-[#2D2A26] mb-1">Horário (Ex: 8h30, 16h00, 19h00)</label>
-                  <input
-                    type="text"
-                    value={turmaEdicao?.horario || ''}
-                    onChange={(e) => setTurmaEdicao(p => ({ ...p, horario: e.target.value }))}
-                    className="w-full px-3 py-2 border border-[#E5E1DA] rounded-xl focus:outline-none focus:border-[#8C7851]"
-                  />
+                  <label className="block font-bold text-[#2D2A26] mb-1">
+                    Horário da Turma *
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="time"
+                      value={horaParaTimeInput(turmaEdicao?.horario)}
+                      onChange={(e) => {
+                        const novoHorario = timeInputParaHora(e.target.value);
+                        setTurmaEdicao(p => ({ ...p, horario: novoHorario }));
+                      }}
+                      className="px-2.5 py-1.5 border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851] text-xs font-semibold cursor-pointer"
+                      title="Selecione o horário"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Ex: 15h30"
+                      value={turmaEdicao?.horario || ''}
+                      onChange={(e) => setTurmaEdicao(p => ({ ...p, horario: e.target.value }))}
+                      onBlur={(e) => {
+                        if (e.target.value) {
+                          setTurmaEdicao(p => ({ ...p, horario: formatarHoraValida(e.target.value) }));
+                        }
+                      }}
+                      className="flex-1 px-3 py-1.5 border border-[#E5E1DA] rounded-xl focus:outline-none focus:border-[#8C7851] text-xs font-medium"
+                    />
+                  </div>
+                  {/* Atalhos rápidos de horário */}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <span className="text-[10px] text-[#8C7851] font-bold uppercase tracking-wider">Atalhos:</span>
+                    {['08h30', '15h30', '16h00', '19h00'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setTurmaEdicao(p => ({ ...p, horario: preset }))}
+                        className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          turmaEdicao?.horario === preset
+                            ? 'bg-[#8C7851] text-white border-[#8C7851]'
+                            : 'bg-[#FAF9F7] text-[#5D574F] border-[#E5E1DA] hover:bg-[#F3F1ED]'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

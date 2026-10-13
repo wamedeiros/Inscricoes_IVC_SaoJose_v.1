@@ -23,8 +23,9 @@ import {
   ModalidadeCatequese,
   PublicComprovanteDTO
 } from '../types';
-import { DEFAULT_CONFIG } from './config';
+import { DEFAULT_CONFIG, formatarHoraValida } from './config';
 import { compararTurmasPedagogica } from './turmaSorting';
+import { extrairCatequistasDaTurma, sincronizarVinculosTurma } from './turmasHelper';
 
 // Helper para remover valores `undefined` antes de enviar ao Firestore
 function cleanUndefined<T>(obj: T): T {
@@ -261,8 +262,8 @@ const SEED_TURMAS: Turma[] = [
     comunidadeId: 'com-01',
     modalidade: 'ADU',
     anoPastoral: 2028,
-    nome: 'Catecumenato Adulto - Sábado (16h00)',
-    horario: '16h00',
+    nome: 'Catecumenato Adulto - Sábado (15h30)',
+    horario: '15h30',
     diaSemana: 'Sábado',
     sala: 'Sala 01 – São Carlo Acutis',
     catequistaId: 'cat-wallison',
@@ -420,7 +421,23 @@ let cachedResponsaveis: Responsavel[] = [];
 let cachedParoquias: Paroquia[] = [];
 let cachedComunidades: Comunidade[] = [];
 let cachedCatequistas: Catequista[] = [];
-let cachedTurmas: Turma[] = [];
+// Carrega estado inicial das turmas persistido localmente se disponível
+function getInitialTurmas(): Turma[] {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      const stored = window.localStorage.getItem('catequese_turmas');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+  }
+  return SEED_TURMAS;
+}
+
+let cachedTurmas: Turma[] = getInitialTurmas();
 let cachedUsuarios: UsuarioSistema[] = [];
 let cachedAuditoria: RegistroAuditoria[] = [];
 
@@ -543,9 +560,24 @@ export function initStorage(): void {
   // Realtime listener em 'turmas'
   onSnapshot(collection(db, 'turmas'), (snapshot) => {
     if (snapshot.empty) {
-      SEED_TURMAS.forEach(t => setDoc(doc(db, 'turmas', t.id), cleanUndefined(t)));
+      const turmasParaInicializar = (cachedTurmas && cachedTurmas.length > 0) ? cachedTurmas : SEED_TURMAS;
+      turmasParaInicializar.forEach(t => setDoc(doc(db, 'turmas', t.id), cleanUndefined(t)));
     } else {
-      cachedTurmas = snapshot.docs.map(d => d.data() as Turma);
+      cachedTurmas = snapshot.docs.map(d => {
+        const t = d.data() as Turma;
+        if (t.diaSemana === 'Sábado' && (t.horario === '16h00' || t.horario === '16:00')) {
+          t.horario = '15h30';
+          if (t.nome && t.nome.includes('16h00')) {
+            t.nome = t.nome.replace('16h00', '15h30');
+          }
+        }
+        return t;
+      });
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem('catequese_turmas', JSON.stringify(cachedTurmas));
+        }
+      } catch (_) {}
     }
     notify();
   }, (err) => console.error('Erro Firestore turmas:', err));
@@ -660,20 +692,23 @@ export function deleteCatequista(catequistaId: string): void {
   cachedCatequistas = cachedCatequistas.filter(c => c.id !== catequistaId);
   deleteDoc(doc(db, 'catequistas', catequistaId)).catch(err => console.error('Erro ao excluir catequista do Firestore:', err));
 
-  // Desvincular das turmas
+  // Desvincular das turmas com segurança para até 4 catequistas
   cachedTurmas.forEach(t => {
-    if (t.catequistaId === catequistaId) {
-      delete t.catequistaId;
-      t.catequistaNome = t.catequistaSecundarioNome || 'A definir';
-      delete t.catequistaSecundarioId;
-      delete t.catequistaSecundarioNome;
-      setDoc(doc(db, 'turmas', t.id), cleanUndefined(t));
-    } else if (t.catequistaSecundarioId === catequistaId) {
-      delete t.catequistaSecundarioId;
-      delete t.catequistaSecundarioNome;
-      setDoc(doc(db, 'turmas', t.id), cleanUndefined(t));
+    const cats = extrairCatequistasDaTurma(t);
+    if (cats.some(c => c.id === catequistaId)) {
+      const remaining = cats.filter(c => c.id !== catequistaId);
+      const vinculosNovos = sincronizarVinculosTurma(remaining);
+      Object.assign(t, vinculosNovos);
+      setDoc(doc(db, 'turmas', t.id), cleanUndefined(t)).catch(err => console.error('Erro ao desvincular catequista:', err));
     }
   });
+
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem('catequese_turmas', JSON.stringify(cachedTurmas));
+    }
+  } catch (_) {}
+
   notify();
 }
 
@@ -697,18 +732,42 @@ export function getTurmas(paroquiaId?: string): Turma[] {
 }
 
 export function saveTurma(turma: Turma): void {
-  const idx = cachedTurmas.findIndex(t => t.id === turma.id);
+  const formattedHora = formatarHoraValida(turma.horario) || turma.horario || '15h30';
+  const vinculos = extrairCatequistasDaTurma(turma);
+  const sincronizado = sincronizarVinculosTurma(vinculos);
+
+  const turmaFinal: Turma = {
+    ...turma,
+    horario: formattedHora,
+    ...sincronizado
+  };
+
+  const idx = cachedTurmas.findIndex(t => t.id === turmaFinal.id);
   if (idx >= 0) {
-    cachedTurmas[idx] = turma;
+    cachedTurmas[idx] = turmaFinal;
   } else {
-    cachedTurmas.push(turma);
+    cachedTurmas.push(turmaFinal);
   }
-  setDoc(doc(db, 'turmas', turma.id), cleanUndefined(turma)).catch(err => console.error('Erro ao salvar turma no Firestore:', err));
+
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem('catequese_turmas', JSON.stringify(cachedTurmas));
+    }
+  } catch (_) {}
+
+  setDoc(doc(db, 'turmas', turmaFinal.id), cleanUndefined(turmaFinal)).catch(err => {
+    console.error('Erro ao salvar turma no Firestore:', err);
+  });
   notify();
 }
 
 export function deleteTurma(turmaId: string): void {
   cachedTurmas = cachedTurmas.filter(t => t.id !== turmaId);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem('catequese_turmas', JSON.stringify(cachedTurmas));
+    }
+  } catch (_) {}
   deleteDoc(doc(db, 'turmas', turmaId)).catch(err => console.error('Erro ao excluir turma do Firestore:', err));
 
   // Desvincular inscritos da turma excluída

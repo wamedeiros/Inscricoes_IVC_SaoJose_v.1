@@ -72,11 +72,10 @@ export const RelatoriosManager: React.FC = () => {
       if (!c.dataNascimento) return;
       const m = c.dataNascimento.split('-')[1];
       if (m === mesAniversario) {
-        const turmasDoCat = turmas.filter(t =>
-          t.catequistaId === c.id ||
-          t.catequistaSecundarioId === c.id ||
-          (c.turmasAtribuidas && c.turmasAtribuidas.includes(t.id))
-        );
+        const turmasDoCat = turmas.filter(t => {
+          const ids = [t.catequistaId, t.catequistaSecundarioId, t.catequista3Id, t.catequista4Id, ...(t.catequistasIds || [])];
+          return ids.includes(c.id) || (c.turmasAtribuidas && c.turmasAtribuidas.includes(t.id));
+        });
         const turmaTexto = turmasDoCat.length > 0 ? turmasDoCat.map(t => t.nome).join(', ') : 'Geral';
 
         listaAniversariantes.push({

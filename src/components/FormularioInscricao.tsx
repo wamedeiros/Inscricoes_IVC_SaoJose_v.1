@@ -1107,7 +1107,7 @@ export const FormularioInscricao: React.FC<FormularioInscricaoProps> = ({ onSuce
             const opcoes = isPre
               ? [
                   'Domingo (08h30)',
-                  'Sábado (16h00)'
+                  'Sábado (15h30)'
                 ]
               : isAdulto
               ? [
@@ -1117,10 +1117,10 @@ export const FormularioInscricao: React.FC<FormularioInscricaoProps> = ({ onSuce
                   'Quarta-feira (19h00)',
                   'Quinta-feira (19h00)',
                   'Sexta-feira (19h00)',
-                  'Sábado (16h00)'
+                  'Sábado (15h30)'
                 ]
               : [
-                  'Sábado (16h00)',
+                  'Sábado (15h30)',
                   'Domingo (08h30)'
                 ];
 

@@ -207,32 +207,30 @@ export function formatarTelefone(tel?: string): string {
 }
 
 /**
- * Padroniza a exibição da hora no formato: hora + "h" + minuto com 2 dígitos (Ex: 08h30, 16h00, 19h00)
+ * Padroniza a exibição da hora no formato legível: hora com 2 dígitos + "h" + minuto com 2 dígitos (Ex: 08h30, 15h30, 16h00, 19h00)
+ * Permite qualquer horário válido sem forçar conversões predefinidas.
  */
 export function formatarHoraValida(horaStr?: string): string {
   if (!horaStr) return '';
   let cleaned = horaStr.trim();
 
-  // Remover intervalos como "- 09:30" ou "às 17h"
+  // Remover intervalos como "- 09:30" ou "às 17h" se houver
   if (cleaned.includes('-')) {
     cleaned = cleaned.split('-')[0].trim();
   } else if (cleaned.includes('às')) {
     cleaned = cleaned.split('às')[0].trim();
   }
 
-  if (cleaned === '8h30' || cleaned === '08h30' || cleaned === '8:30' || cleaned === '08:30' || cleaned === '10h00' || cleaned === '10:00' || cleaned === '10h') return '08h30';
-  if (cleaned === '16h00' || cleaned === '16:00' || cleaned === '16h' || cleaned === '15:30' || cleaned === '15h30') return '16h00';
-  if (cleaned === '19h00' || cleaned === '19:00' || cleaned === '19h') return '19h00';
-
-  // Fallback regex para converter "H:MM" ou "HH:MM" -> "HhMM" / "HHhMM"
-  const match = cleaned.match(/(\d{1,2})[:h](\d{2})/i);
+  // Regex para converter "HH:MM", "H:MM", "HHhMM" ou "HhMM" -> "HHhMM"
+  const match = cleaned.match(/^(\d{1,2})[:h](\d{2})$/i);
   if (match) {
     const hora = parseInt(match[1], 10);
     const minuto = match[2];
     return hora < 10 ? `0${hora}h${minuto}` : `${hora}h${minuto}`;
   }
 
-  const matchHora = cleaned.match(/(\d{1,2})h?/i);
+  // Apenas hora (ex: 8h, 16h, 19h) -> HHh00
+  const matchHora = cleaned.match(/^(\d{1,2})h?$/i);
   if (matchHora) {
     const hora = parseInt(matchHora[1], 10);
     return hora < 10 ? `0${hora}h00` : `${hora}h00`;
@@ -242,19 +240,62 @@ export function formatarHoraValida(horaStr?: string): string {
 }
 
 /**
+ * Converte qualquer formato de hora ('08h30', '15h30', '16h', etc.)
+ * para o formato exigido por <input type="time"> ('HH:mm')
+ */
+export function horaParaTimeInput(horaStr?: string): string {
+  if (!horaStr) return '16:00';
+  const cleaned = horaStr.trim();
+  const match = cleaned.match(/(\d{1,2})[:h](\d{2})/i);
+  if (match) {
+    const h = match[1].padStart(2, '0');
+    const m = match[2];
+    return `${h}:${m}`;
+  }
+  const matchH = cleaned.match(/(\d{1,2})/);
+  if (matchH) {
+    const h = matchH[1].padStart(2, '0');
+    return `${h}:00`;
+  }
+  return '16:00';
+}
+
+/**
+ * Converte o valor de um <input type="time"> ('HH:mm') para o padrão paroquial 'HHhMM'
+ */
+export function timeInputParaHora(timeStr?: string): string {
+  if (!timeStr) return '';
+  const clean = timeStr.trim();
+  const match = clean.match(/^(\d{1,2}):(\d{2})$/);
+  if (match) {
+    const h = match[1].padStart(2, '0');
+    const m = match[2];
+    return `${h}h${m}`;
+  }
+  return formatarHoraValida(clean);
+}
+
+/**
  * Padroniza opções de horários no formato: Dia da semana (hora)
- * Ex: Domingo (08h30), Sábado (16h00), Segunda-feira (19h00)
+ * Ex: Domingo (08h30), Sábado (15h30), Sábado (16h00)
  */
 export function formatarOpcaoHorario(opcaoStr?: string): string {
   if (!opcaoStr) return '';
   const str = opcaoStr.trim();
 
-  if (str.includes('Domingo')) {
-    return 'Domingo (08h30)';
+  // Se já possuir horário entre parênteses, mantém e formata a hora interna
+  const matchParenteses = str.match(/^(.+?)\s*\((.+?)\)$/);
+  if (matchParenteses) {
+    const dia = matchParenteses[1].trim();
+    let hora = formatarHoraValida(matchParenteses[2].trim());
+    if ((dia.includes('Sábado') || dia.includes('Sabado')) && (hora === '16h00' || hora === '16:00')) {
+      hora = '15h30';
+    }
+    return `${dia} (${hora})`;
   }
-  if (str.includes('Sábado') || str.includes('Sabado')) {
-    return 'Sábado (16h00)';
-  }
+
+  if (str.includes('Domingo')) return 'Domingo (08h30)';
+  if (str.includes('Sábado') || str.includes('Sabado')) return 'Sábado (15h30)';
   if (str.includes('Segunda')) return 'Segunda-feira (19h00)';
   if (str.includes('Terça') || str.includes('Terca')) return 'Terça-feira (19h00)';
   if (str.includes('Quarta')) return 'Quarta-feira (19h00)';

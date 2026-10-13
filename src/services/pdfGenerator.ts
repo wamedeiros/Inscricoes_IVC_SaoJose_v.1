@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { Inscrito, Turma, MODALIDADE_NAMES } from '../types';
 import { formatarDataBR, formatarTelefone, formatarCPF, formatarHoraValida, formatarOpcaoHorario } from './config';
 import { getTurmas } from './storage';
+import { formatarNomesCatequistasDaTurma } from './turmasHelper';
 
 /**
  * Gera o Comprovante Oficial de Inscrição em PDF com QR Code no Canto Superior Esquerdo
@@ -389,9 +390,7 @@ export function gerarListaPresencaPDF(turma: Turma, inscritos: Inscrito[]): void
   doc.setFontSize(12);
   doc.text(`TURMA: ${turma.nome} (${MODALIDADE_NAMES[turma.modalidade]})`, 15, 20);
 
-  const catTexto = turma.catequistaSecundarioNome
-    ? `${turma.catequistaNome || 'A definir'} e ${turma.catequistaSecundarioNome}`
-    : (turma.catequistaNome || 'A definir');
+  const catTexto = formatarNomesCatequistasDaTurma(turma);
 
   doc.setFontSize(8.5);
   doc.setFont('helvetica', 'normal');
