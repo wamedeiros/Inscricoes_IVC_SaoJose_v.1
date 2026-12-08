@@ -80,8 +80,8 @@ export function getTurmaOrdemRank(turma: Turma): number {
     return 3.2;
   }
 
-  // Pré-Catequese genérica (caso não tenha faixa no nome)
-  if (mod === 'PRE' || textoCompleto.includes('pre-catequese') || textoCompleto.includes('pre catequese') || textoCompleto.includes('pre')) {
+  // Infantil (antiga Pré-Catequese) genérica (caso não tenha faixa no nome)
+  if (mod === 'PRE' || textoCompleto.includes('infantil') || textoCompleto.includes('pre-catequese') || textoCompleto.includes('pre catequese') || textoCompleto.includes('pre')) {
     if (isDomingo) return 2.5;
     if (isSabado) return 3.5;
     return 3.8;

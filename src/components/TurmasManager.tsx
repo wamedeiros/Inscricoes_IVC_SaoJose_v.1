@@ -30,7 +30,7 @@ import {
 } from '../services/storage';
 import { gerarListaPresencaPDF } from '../services/pdfGenerator';
 import { exportarTurmasExcel } from '../services/excelGenerator';
-import { formatarHoraValida, horaParaTimeInput, timeInputParaHora } from '../services/config';
+import { formatarHoraValida, horaParaTimeInput, timeInputParaHora, formatarNomeTurma } from '../services/config';
 import { extrairCatequistasDaTurma, sincronizarVinculosTurma, formatarNomesCatequistasDaTurma } from '../services/turmasHelper';
 import { ordenarTurmasPedagogica } from '../services/turmaSorting';
 import { ConfirmModal } from './ConfirmModal';
@@ -226,7 +226,7 @@ export const TurmasManager: React.FC = () => {
                     <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#8C7851] bg-[#F3F1ED] px-2 py-0.5 rounded border border-[#E5E1DA]">
                       {MODALIDADE_NAMES[t.modalidade]}
                     </span>
-                    <h3 className="font-bold text-[#2D2A26] text-sm mt-1">{t.nome}</h3>
+                    <h3 className="font-bold text-[#2D2A26] text-sm mt-1">{formatarNomeTurma(t.nome)}</h3>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -346,7 +346,7 @@ export const TurmasManager: React.FC = () => {
             </div>
             <div className="p-5 space-y-3 text-xs text-[#2D2A26]">
               <p>
-                Tem certeza que deseja excluir a turma <strong>"{turmaParaExcluir.nome}"</strong>?
+                Tem certeza que deseja excluir a turma <strong>"{formatarNomeTurma(turmaParaExcluir.nome)}"</strong>?
               </p>
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-[11px]">
                 ⚠️ <strong>Atenção:</strong> Se houver catequizandos alocados nesta turma, eles serão desvinculados e retornarão para o status <em>"Aguardando Turma"</em>.
@@ -576,7 +576,7 @@ export const TurmasManager: React.FC = () => {
                     onChange={(e: any) => setTurmaEdicao(p => ({ ...p, modalidade: e.target.value }))}
                     className="w-full px-3 py-2 border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851]"
                   >
-                    <option value="PRE">Pré-Catequese</option>
+                    <option value="PRE">Infantil</option>
                     <option value="EUC">Eucaristia</option>
                     <option value="PER">Perseverança</option>
                     <option value="CRI">Crisma Jovem</option>

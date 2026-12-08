@@ -305,3 +305,12 @@ export function formatarOpcaoHorario(opcaoStr?: string): string {
   return str;
 }
 
+/**
+ * Padroniza a exibição de nomes de turmas substituindo eventuais referências
+ * antigas a "Pré-Catequese" por "Infantil" sem alterar registros armazenados no banco.
+ */
+export function formatarNomeTurma(nome?: string): string {
+  if (!nome) return '';
+  return nome.replace(/pr[eé][\s-]*catequese/gi, 'Infantil');
+}
+

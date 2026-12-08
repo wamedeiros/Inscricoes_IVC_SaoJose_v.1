@@ -27,6 +27,7 @@ import {
 } from 'recharts';
 import { Inscrito, Turma, Comunidade, MODALIDADE_NAMES, ModalidadeCatequese } from '../types';
 import { getInscritos, getTurmas, getComunidades, subscribeStorage } from '../services/storage';
+import { formatarNomeTurma } from '../services/config';
 import { StatusInscricoesCard } from './StatusInscricoesCard';
 
 const COLORS = ['#8C7851', '#C4A976', '#5D574F', '#2D2A26', '#A69F95', '#D2C7B5'];
@@ -55,7 +56,7 @@ export const AdminDashboard: React.FC = () => {
 
   // Distribuicão por Modalidade
   const porModalidadeData: { name: string; sigla: string; value: number }[] = [
-    { name: 'Pré-Catequese', sigla: 'PRE', value: inscritos.filter(i => i.modalidade === 'PRE').length },
+    { name: 'Infantil', sigla: 'PRE', value: inscritos.filter(i => i.modalidade === 'PRE').length },
     { name: 'Eucaristia', sigla: 'EUC', value: inscritos.filter(i => i.modalidade === 'EUC').length },
     { name: 'Perseverança', sigla: 'PER', value: inscritos.filter(i => i.modalidade === 'PER').length },
     { name: 'Crisma Jovem', sigla: 'CRI', value: inscritos.filter(i => i.modalidade === 'CRI').length },
@@ -63,12 +64,15 @@ export const AdminDashboard: React.FC = () => {
   ];
 
   // Distribuicão por Turma (Ocupação vs Capacidade)
-  const turmasChartData = turmas.map(t => ({
-    nome: t.nome.length > 18 ? t.nome.substring(0, 18) + '...' : t.nome,
-    Ocupadas: t.vagasOcupadas,
-    Capacidade: t.vagasMaximas,
-    Espera: t.listaEsperaCount
-  }));
+  const turmasChartData = turmas.map(t => {
+    const nomeFormatado = formatarNomeTurma(t.nome);
+    return {
+      nome: nomeFormatado.length > 18 ? nomeFormatado.substring(0, 18) + '...' : nomeFormatado,
+      Ocupadas: t.vagasOcupadas,
+      Capacidade: t.vagasMaximas,
+      Espera: t.listaEsperaCount
+    };
+  });
 
   // Distribuição por Status
   const statusCounts: Record<string, number> = {};

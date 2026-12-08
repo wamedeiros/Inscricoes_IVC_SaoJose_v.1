@@ -2,7 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import QRCode from 'qrcode';
 import { Inscrito, Turma, MODALIDADE_NAMES } from '../types';
-import { formatarDataBR, formatarTelefone, formatarCPF, formatarHoraValida, formatarOpcaoHorario } from './config';
+import { formatarDataBR, formatarTelefone, formatarCPF, formatarHoraValida, formatarOpcaoHorario, formatarNomeTurma } from './config';
 import { getTurmas } from './storage';
 import { formatarNomesCatequistasDaTurma } from './turmasHelper';
 
@@ -19,7 +19,7 @@ export async function gerarComprovanteInscricaoPDF(inscrito: Inscrito, modo: 'do
 
   const mod = inscrito.modalidade;
 
-  let tituloMod = 'PRÉ-CATEQUESE';
+  let tituloMod = 'INFANTIL';
   let faixaEtaria = 'CRIANÇAS DE 2 A 6 ANOS';
 
   if (mod === 'EUC') {
@@ -318,7 +318,7 @@ export async function gerarComprovanteInscricaoPDF(inscrito: Inscrito, modo: 'do
     const turmas = getTurmas();
     const tObj = turmas.find(t => t.id === inscrito.turmaId);
     if (tObj) {
-      nomeTurmaAlocada = `${tObj.nome} (${tObj.diaSemana} (${formatarHoraValida(tObj.horario)}))`;
+      nomeTurmaAlocada = `${formatarNomeTurma(tObj.nome)} (${tObj.diaSemana} (${formatarHoraValida(tObj.horario)}))`;
     }
   }
   drawFieldLine('TURMA ALOCADA:', nomeTurmaAlocada, y);
@@ -388,7 +388,7 @@ export function gerarListaPresencaPDF(turma: Turma, inscritos: Inscrito[]): void
 
   doc.setTextColor(40, 40, 40);
   doc.setFontSize(12);
-  doc.text(`TURMA: ${turma.nome} (${MODALIDADE_NAMES[turma.modalidade]})`, 15, 20);
+  doc.text(`TURMA: ${formatarNomeTurma(turma.nome)} (${MODALIDADE_NAMES[turma.modalidade]})`, 15, 20);
 
   const catTexto = formatarNomesCatequistasDaTurma(turma);
 
@@ -454,7 +454,7 @@ export function gerarListaPresencaPDF(turma: Turma, inscritos: Inscrito[]): void
     margin: { left: 15, right: 15 }
   });
 
-  doc.save(`Diario_Classe_${turma.nome.replace(/\s+/g, '_')}.pdf`);
+  doc.save(`Diario_Classe_${formatarNomeTurma(turma.nome).replace(/\s+/g, '_')}.pdf`);
 }
 
 export interface AniversarianteItem {

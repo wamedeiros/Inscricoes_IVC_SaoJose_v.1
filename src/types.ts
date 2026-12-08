@@ -6,7 +6,7 @@
 export type ModalidadeCatequese = 'PRE' | 'EUC' | 'PER' | 'CRI' | 'ADU';
 
 export const MODALIDADE_NAMES: Record<ModalidadeCatequese, string> = {
-  PRE: 'Pré-Catequese (2 a 7 anos)',
+  PRE: 'Infantil (2 a 7 anos)',
   EUC: 'Eucaristia (8 a 14 anos)',
   PER: 'Perseverança (8 a 14 anos)',
   CRI: 'Crisma Jovem (15 a 18 anos)',

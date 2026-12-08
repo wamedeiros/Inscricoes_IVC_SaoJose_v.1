@@ -92,7 +92,7 @@ const SEED_TURMAS: Turma[] = [
     comunidadeId: 'com-01',
     modalidade: 'PRE',
     anoPastoral: 2028,
-    nome: 'Pré-Catequese - Domingo (08h30)',
+    nome: 'Infantil - Domingo (08h30)',
     horario: '08h30',
     diaSemana: 'Domingo',
     sala: 'Sala 01 – Santa Teresinha',
@@ -490,7 +490,7 @@ export function initStorage(): void {
   onSnapshot(doc(db, 'config', 'default'), (snapshot) => {
     if (snapshot.exists()) {
       const data = snapshot.data() as ConfigSistema;
-      // Garante faixas etárias corretas: Pré-Catequese (0 a 7 anos), Eucaristia (8 a 14 anos), Perseverança (8 a 14 anos), Crisma (15 a 18 anos)
+      // Garante faixas etárias corretas: Infantil (0 a 7 anos), Eucaristia (8 a 14 anos), Perseverança (8 a 14 anos), Crisma (15 a 18 anos)
       const faixas = {
         ...DEFAULT_CONFIG.faixasEtarias,
         ...(data.faixasEtarias || {})

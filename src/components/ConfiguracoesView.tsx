@@ -256,7 +256,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({ usuarioAtu
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="p-3 bg-[#FAF9F7] border border-[#E5E1DA] rounded-xl space-y-2">
-              <span className="font-bold text-[#2D2A26] block">Pré-Catequese (PRE)</span>
+              <span className="font-bold text-[#2D2A26] block">Infantil (PRE)</span>
               <div className="flex gap-2 items-center">
                 <span>Mín:</span>
                 <input

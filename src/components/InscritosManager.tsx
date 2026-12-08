@@ -36,7 +36,7 @@ import {
   excluirInscritoDefinitivo,
   subscribeStorage
 } from '../services/storage';
-import { formatarDataBR, formatarTelefone, formatarCPF, formatarOpcaoHorario, formatarHoraValida } from '../services/config';
+import { formatarDataBR, formatarTelefone, formatarCPF, formatarOpcaoHorario, formatarHoraValida, formatarNomeTurma } from '../services/config';
 import { gerarComprovanteInscricaoPDF } from '../services/pdfGenerator';
 import { exportarInscritosExcel } from '../services/excelGenerator';
 import { ConfirmModal } from './ConfirmModal';
@@ -254,7 +254,7 @@ export const InscritosManager: React.FC<InscritosManagerProps> = ({ usuarioAtual
             className="w-full px-3 py-2 border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851]"
           >
             <option value="TODAS">Todas as Modalidades</option>
-            <option value="PRE">Pré-Catequese</option>
+            <option value="PRE">Infantil</option>
             <option value="EUC">Eucaristia</option>
             <option value="PER">Perseverança</option>
             <option value="CRI">Crisma Jovem</option>
@@ -286,7 +286,7 @@ export const InscritosManager: React.FC<InscritosManagerProps> = ({ usuarioAtual
           >
             <option value="TODAS">Todas as Turmas</option>
             {turmas.map(t => (
-              <option key={t.id} value={t.id}>{t.nome}</option>
+              <option key={t.id} value={t.id}>{formatarNomeTurma(t.nome)}</option>
             ))}
           </select>
         </div>
@@ -378,7 +378,7 @@ export const InscritosManager: React.FC<InscritosManagerProps> = ({ usuarioAtual
                     <td className="p-3">
                       {turmaObj ? (
                         <span className="text-xs font-semibold text-[#2D2A26] bg-[#F3F1ED] px-2 py-0.5 rounded border border-[#E5E1DA]">
-                          {turmaObj.nome}
+                          {formatarNomeTurma(turmaObj.nome)}
                         </span>
                       ) : (
                         <span className="text-[11px] text-[#A69F95] italic">Não atribuída</span>
@@ -625,7 +625,7 @@ export const InscritosManager: React.FC<InscritosManagerProps> = ({ usuarioAtual
                         onChange={(e) => setInscritoSelecionado({ ...inscritoSelecionado, modalidade: e.target.value as any })}
                         className="w-full p-2 border border-[#E5E1DA] rounded-lg bg-white font-semibold text-[#8C7851]"
                       >
-                        <option value="PRE">Pré-Catequese (2 a 7 anos)</option>
+                        <option value="PRE">Infantil (2 a 7 anos)</option>
                         <option value="EUC">Eucaristia (8 a 14 anos)</option>
                         <option value="PER">Perseverança (8 a 14 anos)</option>
                         <option value="CRI">Crisma Jovem (15 a 18 anos)</option>
@@ -660,7 +660,7 @@ export const InscritosManager: React.FC<InscritosManagerProps> = ({ usuarioAtual
                         <option value="">Nenhuma turma atribuída</option>
                         {turmas.map(t => (
                           <option key={t.id} value={t.id}>
-                            {t.nome} ({t.diaSemana} ({formatarHoraValida(t.horario)}))
+                            {formatarNomeTurma(t.nome)} ({t.diaSemana} ({formatarHoraValida(t.horario)}))
                           </option>
                         ))}
                       </select>
@@ -1051,7 +1051,7 @@ export const InscritosManager: React.FC<InscritosManagerProps> = ({ usuarioAtual
                     .filter(t => t.modalidade === inscritoSelecionado.modalidade)
                     .map(t => (
                       <option key={t.id} value={t.id}>
-                        {t.nome} ({t.vagasOcupadas}/{t.vagasMaximas} vagas)
+                        {formatarNomeTurma(t.nome)} ({t.vagasOcupadas}/{t.vagasMaximas} vagas)
                       </option>
                     ))}
                 </select>

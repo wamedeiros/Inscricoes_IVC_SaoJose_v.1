@@ -12,6 +12,7 @@ import {
 } from '../services/pdfGenerator';
 import { exportarInscritosExcel, exportarAniversariantesExcel } from '../services/excelGenerator';
 import { MODALIDADE_NAMES } from '../types';
+import { formatarNomeTurma } from '../services/config';
 
 export const RelatoriosManager: React.FC = () => {
   const [inscritos, setInscritos] = useState(getInscritos());
@@ -62,7 +63,7 @@ export const RelatoriosManager: React.FC = () => {
           tipo: identificarTipoCatequizando(i.nome),
           nome: i.nome,
           dataNascimento: i.dataNascimento,
-          turma: turmaObj ? turmaObj.nome : 'Não definida'
+          turma: turmaObj ? formatarNomeTurma(turmaObj.nome) : 'Não definida'
         });
       }
     });
@@ -76,7 +77,7 @@ export const RelatoriosManager: React.FC = () => {
           const ids = [t.catequistaId, t.catequistaSecundarioId, t.catequista3Id, t.catequista4Id, ...(t.catequistasIds || [])];
           return ids.includes(c.id) || (c.turmasAtribuidas && c.turmasAtribuidas.includes(t.id));
         });
-        const turmaTexto = turmasDoCat.length > 0 ? turmasDoCat.map(t => t.nome).join(', ') : 'Geral';
+        const turmaTexto = turmasDoCat.length > 0 ? turmasDoCat.map(t => formatarNomeTurma(t.nome)).join(', ') : 'Geral';
 
         listaAniversariantes.push({
           tipo: 'Catequista',
@@ -140,7 +141,7 @@ export const RelatoriosManager: React.FC = () => {
                 className="w-full px-3 py-2 text-xs border border-[#E5E1DA] rounded-xl bg-white focus:outline-none focus:border-[#8C7851]"
               >
                 {turmas.map(t => (
-                  <option key={t.id} value={t.id}>{t.nome}</option>
+                  <option key={t.id} value={t.id}>{formatarNomeTurma(t.nome)}</option>
                 ))}
               </select>
             </div>

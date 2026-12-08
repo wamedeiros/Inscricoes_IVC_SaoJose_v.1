@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import { Inscrito, Turma, Responsavel, MODALIDADE_NAMES } from '../types';
-import { formatarDataBR, formatarTelefone, formatarCPF, formatarOpcaoHorario, formatarHoraValida } from './config';
+import { formatarDataBR, formatarTelefone, formatarCPF, formatarOpcaoHorario, formatarHoraValida, formatarNomeTurma } from './config';
 import { getTurmas } from './storage';
 import { AniversarianteItem } from './pdfGenerator';
 import { formatarNomesCatequistasDaTurma } from './turmasHelper';
@@ -19,7 +19,7 @@ export function exportarInscritosExcel(
 
   const getTipoFichaDesc = (mod: string) => {
     switch (mod) {
-      case 'PRE': return 'Pré-Catequese (2 a 7 anos)';
+      case 'PRE': return 'Infantil (2 a 7 anos)';
       case 'EUC': return 'Eucaristia (8 a 14 anos)';
       case 'PER': return 'Perseverança (8 a 14 anos)';
       case 'CRI': return 'Crisma Jovem (15 a 18 anos)';
@@ -30,7 +30,7 @@ export function exportarInscritosExcel(
 
   const data = inscritos.map(i => {
     const turmaObj = i.turmaId ? turmasMap.get(i.turmaId) : undefined;
-    const turmaNome = turmaObj ? turmaObj.nome : '';
+    const turmaNome = turmaObj ? formatarNomeTurma(turmaObj.nome) : '';
 
     return {
       'Protocolo': i.protocolo,
@@ -96,7 +96,7 @@ export function exportarInscritosExcel(
  */
 export function exportarTurmasExcel(turmas: Turma[], nomeArquivo: string = 'Turmas_Catequese_IVC.xlsx'): void {
   const data = turmas.map(t => ({
-    'Turma': t.nome,
+    'Turma': formatarNomeTurma(t.nome),
     'Modalidade': MODALIDADE_NAMES[t.modalidade],
     'Dia Semana': t.diaSemana,
     'Horário': formatarHoraValida(t.horario),
